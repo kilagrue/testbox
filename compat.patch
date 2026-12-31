@@ -1,0 +1,316 @@
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/HCallbackProxy.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/HCallbackProxy.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/HCallbackProxy.smali	2027-01-01 07:14:58.808213885 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/HCallbackProxy.smali	2027-01-01 07:14:58.979368303 +0800
+@@ -162,6 +162,14 @@
+     .locals 3
+ 
+     .line 110
++    const-string v0, "getTransactionItems"
++    invoke-static {p1, v0}, Ltop/niunaijun/blackbox/fake/service/HCallbackProxy;->modernValue(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
++    move-result-object v0
++    if-eqz v0, :legacy
++    check-cast v0, Ljava/util/List;
++    move-object p1, v0
++    goto :ready
++    :legacy
+     invoke-static {p1}, Lblack/android/app/servertransaction/BRClientTransaction;->get(Ljava/lang/Object;)Lblack/android/app/servertransaction/ClientTransactionContext;
+ 
+     move-result-object p1
+@@ -169,7 +177,10 @@
+     invoke-interface {p1}, Lblack/android/app/servertransaction/ClientTransactionContext;->mActivityCallbacks()Ljava/util/List;
+ 
+     move-result-object p1
++    :ready
++
+ 
++    if-eqz p1, :cond_1
+     .line 112
+     invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ 
+@@ -376,6 +387,14 @@
+     move-result-object v2
+ 
+     .line 136
++    const-string v5, "getActivityToken"
++    invoke-static {v0, v5}, Ltop/niunaijun/blackbox/fake/service/HCallbackProxy;->modernValue(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
++    move-result-object v5
++    if-eqz v5, :legacy
++    check-cast v5, Landroid/os/IBinder;
++    move-object p1, v5
++    goto :ready
++    :legacy
+     invoke-static {p1}, Lblack/android/app/servertransaction/BRClientTransaction;->get(Ljava/lang/Object;)Lblack/android/app/servertransaction/ClientTransactionContext;
+ 
+     move-result-object p1
+@@ -383,6 +402,8 @@
+     invoke-interface {p1}, Lblack/android/app/servertransaction/ClientTransactionContext;->mActivityToken()Landroid/os/IBinder;
+ 
+     move-result-object p1
++    :ready
++
+ 
+     goto :goto_1
+ 
+@@ -571,6 +592,7 @@
+ 
+     if-eqz v2, :cond_7
+ 
++    move-object v7, v0
+     .line 177
+     invoke-static {}, Ltop/niunaijun/blackbox/BlackBoxCore;->mainThread()Ljava/lang/Object;
+ 
+@@ -584,6 +606,7 @@
+ 
+     move-result-object p1
+ 
++    if-eqz p1, :use_item
+     .line 178
+     invoke-static {p1}, Lblack/android/app/BRActivityThreadActivityClientRecord;->get(Ljava/lang/Object;)Lblack/android/app/ActivityThreadActivityClientRecordContext;
+ 
+@@ -611,7 +634,10 @@
+     .line 183
+     invoke-direct {p0}, Ltop/niunaijun/blackbox/fake/service/HCallbackProxy;->checkActivityClient()V
+ 
+-    goto :goto_3
++    :use_item
++    move-object v0, v7
++    goto :cond_7
++
+ 
+     .line 184
+     :cond_7
+@@ -924,3 +950,26 @@
+     :goto_0
+     return v0
+ .end method
++
++.method private static modernValue(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
++    .locals 3
++    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
++    const/16 v1, 0x22
++    if-lt v0, v1, :none
++    :begin
++    invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
++    move-result-object v0
++    const/4 v1, 0x0
++    new-array v2, v1, [Ljava/lang/Class;
++    invoke-virtual {v0,p1,v2}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
++    move-result-object v0
++    new-array v2, v1, [Ljava/lang/Object;
++    invoke-virtual {v0,p0,v2}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
++    move-result-object v0
++    :end
++    .catch Ljava/lang/Exception; {:begin .. :end} :none
++    return-object v0
++    :none
++    const/4 v0, 0x0
++    return-object v0
++.end method
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetActivityInfo.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetActivityInfo.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetActivityInfo.smali	2027-01-01 07:14:58.812559927 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetActivityInfo.smali	2027-01-01 07:14:58.975385455 +0800
+@@ -50,9 +50,9 @@
+     .line 188
+     aget-object v1, p3, v1
+ 
+-    check-cast v1, Ljava/lang/Integer;
++    check-cast v1, Ljava/lang/Number;
+ 
+-    invoke-virtual {v1}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {v1}, Ljava/lang/Number;->intValue()I
+ 
+     move-result v1
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetApplicationInfo.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetApplicationInfo.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetApplicationInfo.smali	2027-01-01 07:14:58.812657054 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetApplicationInfo.smali	2027-01-01 07:14:58.975331674 +0800
+@@ -50,9 +50,9 @@
+     .line 243
+     aget-object v1, p3, v1
+ 
+-    check-cast v1, Ljava/lang/Integer;
++    check-cast v1, Ljava/lang/Number;
+ 
+-    invoke-virtual {v1}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {v1}, Ljava/lang/Number;->intValue()I
+ 
+     move-result v1
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetInstalledApplications.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetInstalledApplications.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetInstalledApplications.smali	2027-01-01 07:14:58.812572856 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetInstalledApplications.smali	2027-01-01 07:14:58.978175169 +0800
+@@ -43,9 +43,9 @@
+     .line 221
+     aget-object p1, p3, p1
+ 
+-    check-cast p1, Ljava/lang/Integer;
++    check-cast p1, Ljava/lang/Number;
+ 
+-    invoke-virtual {p1}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {p1}, Ljava/lang/Number;->intValue()I
+ 
+     move-result p1
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetInstalledPackages.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetInstalledPackages.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetInstalledPackages.smali	2027-01-01 07:14:58.812586858 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetInstalledPackages.smali	2027-01-01 07:14:58.975222098 +0800
+@@ -43,9 +43,9 @@
+     .line 232
+     aget-object p1, p3, p1
+ 
+-    check-cast p1, Ljava/lang/Integer;
++    check-cast p1, Ljava/lang/Number;
+ 
+-    invoke-virtual {p1}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {p1}, Ljava/lang/Number;->intValue()I
+ 
+     move-result p1
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetPackageInfo.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetPackageInfo.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetPackageInfo.smali	2027-01-01 07:14:58.812617824 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetPackageInfo.smali	2027-01-01 07:14:58.976413320 +0800
+@@ -50,9 +50,9 @@
+     .line 127
+     aget-object v1, p3, v1
+ 
+-    check-cast v1, Ljava/lang/Integer;
++    check-cast v1, Ljava/lang/Number;
+ 
+-    invoke-virtual {v1}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {v1}, Ljava/lang/Number;->intValue()I
+ 
+     move-result v1
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetProviderInfo.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetProviderInfo.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetProviderInfo.smali	2027-01-01 07:14:58.812671055 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetProviderInfo.smali	2027-01-01 07:14:58.978063761 +0800
+@@ -50,9 +50,9 @@
+     .line 156
+     aget-object v1, p3, v1
+ 
+-    check-cast v1, Ljava/lang/Integer;
++    check-cast v1, Ljava/lang/Number;
+ 
+-    invoke-virtual {v1}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {v1}, Ljava/lang/Number;->intValue()I
+ 
+     move-result v1
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetReceiverInfo.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetReceiverInfo.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetReceiverInfo.smali	2027-01-01 07:14:58.812684375 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetReceiverInfo.smali	2027-01-01 07:14:58.978099214 +0800
+@@ -50,9 +50,9 @@
+     .line 172
+     aget-object v1, p3, v1
+ 
+-    check-cast v1, Ljava/lang/Integer;
++    check-cast v1, Ljava/lang/Number;
+ 
+-    invoke-virtual {v1}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {v1}, Ljava/lang/Number;->intValue()I
+ 
+     move-result v1
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetServiceInfo.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetServiceInfo.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetServiceInfo.smali	2027-01-01 07:14:58.812697986 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$GetServiceInfo.smali	2027-01-01 07:14:58.976503086 +0800
+@@ -50,9 +50,9 @@
+     .line 205
+     aget-object v1, p3, v1
+ 
+-    check-cast v1, Ljava/lang/Integer;
++    check-cast v1, Ljava/lang/Number;
+ 
+-    invoke-virtual {v1}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {v1}, Ljava/lang/Number;->intValue()I
+ 
+     move-result v1
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$QueryBroadcastReceivers.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$QueryBroadcastReceivers.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$QueryBroadcastReceivers.smali	2027-01-01 07:14:58.812817046 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$QueryBroadcastReceivers.smali	2027-01-01 07:14:58.978017761 +0800
+@@ -57,20 +57,17 @@
+     check-cast p2, Ljava/lang/String;
+ 
+     .line 275
+-    const-class v0, Ljava/lang/Integer;
++    const/4 v0, 0x2
++    aget-object p3, p3, v0
+ 
+-    invoke-static {p3, v0}, Ltop/niunaijun/blackbox/utils/MethodParameterUtils;->getFirstParam([Ljava/lang/Object;Ljava/lang/Class;)Ljava/lang/Object;
+-
+-    move-result-object p3
+-
+-    check-cast p3, Ljava/lang/Integer;
++    check-cast p3, Ljava/lang/Number;
+ 
+     .line 276
+     invoke-static {}, Ltop/niunaijun/blackbox/BlackBoxCore;->getBPackageManager()Ltop/niunaijun/blackbox/fake/frameworks/BPackageManager;
+ 
+     move-result-object v0
+ 
+-    invoke-virtual {p3}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {p3}, Ljava/lang/Number;->intValue()I
+ 
+     move-result p3
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$QueryContentProviders.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$QueryContentProviders.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$QueryContentProviders.smali	2027-01-01 07:14:58.812780170 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$QueryContentProviders.smali	2027-01-01 07:14:58.976583858 +0800
+@@ -43,9 +43,9 @@
+     .line 262
+     aget-object p1, p3, p1
+ 
+-    check-cast p1, Ljava/lang/Integer;
++    check-cast p1, Ljava/lang/Number;
+ 
+-    invoke-virtual {p1}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {p1}, Ljava/lang/Number;->intValue()I
+ 
+     move-result p1
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveContentProvider.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveContentProvider.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveContentProvider.smali	2027-01-01 07:14:58.812802964 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveContentProvider.smali	2027-01-01 07:14:58.977690927 +0800
+@@ -50,9 +50,9 @@
+     .line 294
+     aget-object v1, p3, v1
+ 
+-    check-cast v1, Ljava/lang/Integer;
++    check-cast v1, Ljava/lang/Number;
+ 
+-    invoke-virtual {v1}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {v1}, Ljava/lang/Number;->intValue()I
+ 
+     move-result v1
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveIntent.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveIntent.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveIntent.smali	2027-01-01 07:14:58.812831428 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveIntent.smali	2027-01-01 07:14:58.978138093 +0800
+@@ -57,9 +57,9 @@
+     .line 90
+     aget-object v2, p3, v2
+ 
+-    check-cast v2, Ljava/lang/Integer;
++    check-cast v2, Ljava/lang/Number;
+ 
+-    invoke-virtual {v2}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {v2}, Ljava/lang/Number;->intValue()I
+ 
+     move-result v2
+ 
+diff -ru a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveService.smali b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveService.smali
+--- a/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveService.smali	2027-01-01 07:14:58.812845509 +0800
++++ b/smali_classes2/top/niunaijun/blackbox/fake/service/IPackageManagerProxy$ResolveService.smali	2027-01-01 07:14:58.974013831 +0800
+@@ -57,9 +57,9 @@
+     .line 105
+     aget-object v2, p3, v2
+ 
+-    check-cast v2, Ljava/lang/Integer;
++    check-cast v2, Ljava/lang/Number;
+ 
+-    invoke-virtual {v2}, Ljava/lang/Integer;->intValue()I
++    invoke-virtual {v2}, Ljava/lang/Number;->intValue()I
+ 
+     move-result v2
+ 
