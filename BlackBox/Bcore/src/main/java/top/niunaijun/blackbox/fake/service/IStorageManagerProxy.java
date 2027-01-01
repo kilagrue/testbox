@@ -58,25 +58,11 @@ public class IStorageManagerProxy extends BinderInvocationStub {
     public static class GetVolumeList extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (args == null) {
-                StorageVolume[] volumeList = BlackBoxCore.getBStorageManager().getVolumeList(BActivityThread.getBUid(), null, 0, BActivityThread.getUserId());
-                if (volumeList == null) {
-                    return method.invoke(who, args);
-                }
-                return volumeList;
-            }
-            try {
-                int uid = (int) args[0];
-                String packageName = (String) args[1];
-                int flags = (int) args[2];
-                StorageVolume[] volumeList = BlackBoxCore.getBStorageManager().getVolumeList(uid, packageName, flags, BActivityThread.getUserId());
-                if (volumeList == null) {
-                    return method.invoke(who, args);
-                }
-                return volumeList;
-            } catch (Throwable t) {
-                return method.invoke(who, args);
-            }
+            if (BActivityThread.getAppConfig() == null) return method.invoke(who,args);
+            int flags = args != null && args.length>2 && args[2] instanceof Integer ? (int)args[2] : 0;
+            StorageVolume[] volumes=BlackBoxCore.getBStorageManager().getVolumeList(
+                    BActivityThread.getBUid(),BActivityThread.getAppPackageName(),flags,BActivityThread.getUserId());
+            return volumes==null ? new StorageVolume[0] : volumes;
         }
     }
 
@@ -86,6 +72,7 @@ public class IStorageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             if (args != null && args.length > 0 && args[args.length - 1] instanceof String) {
                 String path = (String) args[args.length - 1];
+                if (BActivityThread.getAppConfig()==null || path==null) return method.invoke(who,args);
                 File root = BEnvironment.getExternalUserDir(BActivityThread.getUserId());
                 File dir = new File(IOCore.get().redirectPath(path));
                 if (dir.getAbsolutePath().startsWith(root.getAbsolutePath() + "/")) {
@@ -94,6 +81,7 @@ public class IStorageManagerProxy extends BinderInvocationStub {
                     if (method.getReturnType() == Void.TYPE) return null;
                     return 0;
                 }
+                if (dir.getPath().startsWith("/dev/null/")) throw new SecurityException("Outside virtual disk");
             }
             return method.invoke(who, args);
         }

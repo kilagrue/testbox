@@ -37,20 +37,17 @@ public class BStorageManagerService extends IBStorageManagerService.Stub impleme
 
     @Override
     public StorageVolume[] getVolumeList(int uid, String packageName, int flags, int userId) throws RemoteException {
-        if (BRStorageManager.get().getVolumeList(0, 0) == null) {
-            return null;
-        }
         try {
             StorageVolume[] storageVolumes = BRStorageManager.get().getVolumeList(BUserHandle.getUserId(Process.myUid()), 0);
             if (storageVolumes == null)
                 return null;
             for (StorageVolume storageVolume : storageVolumes) {
-                BRStorageVolume.get(storageVolume)._set_mPath(BEnvironment.getExternalUserDir(userId));
+                BRStorageVolume.get(storageVolume)._set_mPath(new File("/storage/emulated/0"));
                 if (BuildCompat.isPie()) {
-                    BRStorageVolume.get(storageVolume)._set_mInternalPath(BEnvironment.getExternalUserDir(userId));
+                    BRStorageVolume.get(storageVolume)._set_mInternalPath(new File("/storage/emulated/0"));
                 }
             }
-            return storageVolumes;
+            return storageVolumes.length > 1 ? new StorageVolume[]{storageVolumes[0]} : storageVolumes;
         } catch (Exception e) {
             e.printStackTrace();
         }

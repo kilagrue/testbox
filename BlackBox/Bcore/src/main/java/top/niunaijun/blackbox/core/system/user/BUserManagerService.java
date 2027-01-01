@@ -93,8 +93,8 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
 
                 mUsers.remove(userId);
                 saveUserInfoLocked();
-                FileUtils.deleteDir(BEnvironment.getUserDir(userId));
-                FileUtils.deleteDir(BEnvironment.getExternalUserDir(userId));
+                FileUtils.deleteDir(BEnvironment.disk(userId));
+
             }
         }
     }

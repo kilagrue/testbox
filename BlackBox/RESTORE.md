@@ -1,21 +1,43 @@
-# BlackBox 2.1.1 存储测试版
+# BlackBox 2.1.2 虚拟磁盘测试版
 
-请使用下方的 Gradle Release 任务构建本版。旧版增量脚本仅适用于 2.1.0，不会打包新界面、存储修改或新包名。
+本版只使用 Gradle Release 构建。安装 ID 分别为 top.rebuild.blackboxa32 和 top.rebuild.blackboxa64，支持双架构的设备可以并装。旧包名的数据不会自动迁移。app/src 的 128 个文件逐字节匹配重建版 2.1.0。没有主页文件管理菜单。原版增量脚本不能生成本版。
 
-两个架构的安装 ID 都为 top.rebuild.blackboxa，内部 Java/Kotlin 命名空间保持原样。安装其中一个即可。与旧版数据独立，不会自动搬迁分身。请保留旧版直到完成必要备份。
+## 数据与升级
 
-在主页选择目标用户页，打开右上角菜单中的“分身文件导入与导出”。进入 Download 或其他公共子目录后导入手机文件。分身访问对应的 /sdcard/Download 等路径。点列表中的文件可以选择手机上的导出位置。导入不会覆盖已有同名文件。该操作只复制一次，不会持续同步。同一虚拟用户下的应用可访问导入的文件。不要导入敏感数据。此功能不开放 Android 私有目录。
+先备份再测试。2.1.1 的磁盘及内部系统配置不自动导入，也不删除。升级后需要重新添加分身。卸载、清除数据可能同时删除新旧数据。建议使用独立测试设备。
 
-分身启动时创建外部目录。若宿主无法取得外部应用目录，本次进程使用内部备用路径，存储恢复后不会自动合并两个位置的数据。暂未验证第三方应用的 MediaStore、可移除存储或所有厂商的系统行为。
+宿主 getExternalFilesDir("blackbox") 下的 VirtualDisk 是虚拟盘根。没有内部回退。外部存储不可用时初始化失败。保留 blackbox 这一级以适配原生库。u 为非负虚拟用户 ID，p 为包名。
 
-本地路径测试可在项目根目录运行
+| 逻辑路径 | 相对于 VirtualDisk |
+|---|---|
+| /data/data/p 或 /data/user/0/p | u/data/user/0/p |
+| /data/user_de/0/p | u/data/user_de/0/p |
+| /sdcard 或 /storage/emulated/0 | u/storage/emulated/0 |
+| /sdcard/Android/data/p | u/storage/emulated/0/Android/data/p |
+| 虚拟系统服务、进程、缓存 | system、proc、cache |
+| 自行安装的包与原生库 | data/app/p |
+
+每个用户独立保存数据，包索引和虚拟系统服务仍由宿主统一管理。直接使用手机上已安装的应用时仍引用系统提供的程序文件。宿主自身数据、Android 运行时生成的文件受系统控制。外部私有存储不等同于设备加密存储，不保证开机解锁前访问、可执行库加载、数据库锁或权限位兼容。
+
+## 文件操作
+
+普通路径经框架映射。每个虚拟用户的 Download/BlackBox64 或 Download/BlackBox32 对应手机 Download/同名目录/u。只有系统已允许直接读写且目录就绪时才启用。受分区存储限制时不会自动获取额外权限，不支持用 SAF 授权模拟任意原生路径。使用该目录时修改和删除会影响手机上的真实文件。删除虚拟用户仅清理该用户虚拟目录。
+
+支持常见系统文档打开、图片选择、多选、目录复制和创建文档请求。读取返回副本 URI。可识别的主卷文档尽量保留公共相对路径，其他文件放到 Download/Imported。目录导入需要确认，最多 1000 项、32 层。冲突加序号。保存请求弹出仅针对虚拟盘的系统样式确认框，提供六个公共目录。没有真实保存操作。副本与原文件不会同步。
+
+支持 DocumentsProvider 的系统文件管理器中可查找 BlackBox · VirtualDisk。设备用户经系统授权可访问虚拟盘，包括应用私有文件及系统配置。请勿向不可信应用授权根目录。不要在运行时修改系统元数据。不同系统对文件管理器入口的支持不同。
+
+## 验证边界
+
+这是同一宿主 UID 下的兼容层，不能当作独立 Android 系统的安全隔离。未改原生 SO，直接原生系统调用、其他存储卷、厂商选择器、特殊 URI 和缓存的 Provider 可能不经过 Java 映射。框架阻止常规分身请求直连真实 media 服务，未实现完整虚拟 MediaStore。依赖媒体数据库的分身可能无法列出文件。未完成 ARM 真机、跨进程 URI、SQLite 和真实隧道验证。
+
+在工程根目录运行 JVM 测试
 
 ```bash
-javac -d /tmp/box-test Bcore/src/main/java/top/niunaijun/blackbox/core/env/StoragePaths.java tools/StoragePathsTest.java
+javac -d /tmp/box-test Bcore/src/main/java/top/niunaijun/blackbox/core/env/{StoragePaths,DiskLayout}.java tools/*Test.java
 java -cp /tmp/box-test StoragePathsTest
+java -cp /tmp/box-test DiskLayoutTest
 ```
-
-以下为恢复基线说明。
 
 # BlackBox 2.1.0 双架构恢复工程
 

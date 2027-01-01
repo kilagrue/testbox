@@ -41,7 +41,18 @@ public class ActivityManagerCommonProxy {
             MethodParameterUtils.replaceFirstAppPkg(args);
             Intent intent = getIntent(args);
             Slog.d(TAG, "Hook in : " + intent);
-            assert intent != null;
+            if (intent == null) return method.invoke(who, args);
+            Intent bridge = top.niunaijun.blackbox.storage.DocumentBridge.wrap(intent);
+            if (bridge != null) {
+                for (int i=0;i<args.length;i++) {
+                    if (args[i] == intent) {
+                        args[i]=bridge;
+                        if (i+1<args.length && args[i+1] instanceof String) args[i+1]=null;
+                        break;
+                    }
+                }
+                return method.invoke(who,args);
+            }
             if (intent.getParcelableExtra("_B_|_target_") != null) {
                 return method.invoke(who, args);
             }

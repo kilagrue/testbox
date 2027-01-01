@@ -16,17 +16,23 @@ import top.niunaijun.blackbox.utils.FileUtils;
  * 此处无Bug
  */
 public class BEnvironment {
-    private static final File sVirtualRoot = new File(BlackBoxCore.getContext().getCacheDir().getParent(), "blackbox");
-    private static final File sExternalVirtualRoot = externalRoot();
+    private static final File sVirtualRoot = externalRoot();
+    private static final File sExternalVirtualRoot = sVirtualRoot;
 
     private static File externalRoot() {
         File dir = BlackBoxCore.getContext().getExternalFilesDir("blackbox");
-        return dir != null ? dir : new File(sVirtualRoot, "external");
+        if (dir == null) throw new IllegalStateException("BlackBox external storage unavailable");
+        File disk = new File(dir, "VirtualDisk");
+        if (!StoragePaths.ensure(dir,disk) || !disk.canWrite())
+            throw new IllegalStateException("BlackBox virtual disk is not writable");
+        return disk;
     }
+
+    public static File disk(int id) { return DiskLayout.user(sVirtualRoot,id); }
 
     public static void prepareStorage(String pkg, int userId) {
         File root = getExternalUserDir(userId);
-        for (String name : new String[]{"Download", "Documents", "Pictures", "DCIM", "Movies", "Music",
+        for (String name : new String[]{"Download", "Download/" + DiskLayout.tunnelName(BlackBoxCore.is64Bit()), "Alarms", "Audiobooks", "Notifications", "Podcasts", "Recordings", "Ringtones", "Documents", "Pictures", "DCIM", "Movies", "Music",
                 "Android/data/" + pkg + "/files", "Android/data/" + pkg + "/cache",
                 "Android/media/" + pkg, "Android/obb/" + pkg}) {
             if (!StoragePaths.ensure(root, new File(root, name))) {
@@ -95,15 +101,15 @@ public class BEnvironment {
     }
 
     public static File getExternalUserDir(int userId) {
-        return new File(sExternalVirtualRoot, String.format(Locale.CHINA, "storage/emulated/%d/", userId));
+        return DiskLayout.media(sVirtualRoot, userId);
     }
 
     public static File getUserDir(int userId) {
-        return new File(sVirtualRoot, String.format(Locale.CHINA, "data/user/%d", userId));
+        return new File(disk(userId), "data/user/0");
     }
 
     public static File getDeDataDir(String packageName, int userId) {
-        return new File(sVirtualRoot, String.format(Locale.CHINA, "data/user_de/%d/%s", userId, packageName));
+        return new File(disk(userId), "data/user_de/0/" + packageName);
     }
 
     public static File getExternalDataDir(String packageName, int userId) {
@@ -112,7 +118,7 @@ public class BEnvironment {
 
 
     public static File getDataDir(String packageName, int userId) {
-        return new File(sVirtualRoot, String.format(Locale.CHINA, "data/user/%d/%s", userId, packageName));
+        return new File(getUserDir(userId), packageName);
     }
 
     public static File getProcDir(int pid) {

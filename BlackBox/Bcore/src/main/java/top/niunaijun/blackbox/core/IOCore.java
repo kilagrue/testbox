@@ -1,6 +1,6 @@
 package top.niunaijun.blackbox.core;
 
-import top.niunaijun.blackbox.core.env.StoragePaths;
+import top.niunaijun.blackbox.core.env.DiskLayout;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -66,22 +66,36 @@ public class IOCore {
         sBlackTree.add(path);
     }
 
+    private volatile String volume;
+    private String diskRoot, owner, tunnel, exchange, privateDir, deDir;
+    private static final String DENIED = "/dev/null/blackbox-denied";
+
     public String redirectPath(String path) {
-        if (TextUtils.isEmpty(path))
-            return path;
-        if (path.contains("/blackbox/")) {
-            return path;
+        if (TextUtils.isEmpty(path) || volume == null || !path.startsWith("/")) return path;
+        if (DENIED.equals(path)) return DENIED;
+        try {
+            String p = DiskLayout.normalize(path);
+            if (exchange != null && DiskLayout.under(p, exchange)) return p;
+            String mapped = DiskLayout.under(p,diskRoot) ? p : DiskLayout.route(p,mRedirectMap);
+            if (DiskLayout.under(mapped,volume))
+                return DiskLayout.external(mapped,volume,owner,tunnel,exchange);
+            if (DiskLayout.under(mapped,diskRoot)) {
+                if (DiskLayout.under(mapped,privateDir) || DiskLayout.under(mapped,deDir)
+                        || DiskLayout.under(mapped,diskRoot+"/data/app/"+owner)
+                        || DiskLayout.under(mapped,diskRoot+"/cache")
+                        || DiskLayout.under(mapped,diskRoot+"/proc")) return mapped;
+                return DENIED;
+            }
+            if (DiskLayout.under(p,"/storage") || DiskLayout.under(p,"/mnt/media_rw"))
+                return DENIED;
+            if (DiskLayout.under(p,"/data/data") || DiskLayout.under(p,"/data/user") ||
+                    DiskLayout.under(p,"/data/user_de")) {
+                if (mapped.equals(p)) return DENIED;
+            }
+            return mapped;
+        } catch (SecurityException denied) {
+            return DENIED;
         }
-        String search = sBlackTree.search(path);
-        if (!TextUtils.isEmpty(search))
-            return path;
-
-        //Search the key from TrieTree
-        String key = mTrieTree.search(path);
-        if (!TextUtils.isEmpty(key))
-            path = StoragePaths.map(path, key, mRedirectMap.get(key));
-
-        return path;
     }
 
     public File redirectPath(File path) {
@@ -95,12 +109,7 @@ public class IOCore {
         if (TextUtils.isEmpty(path))
             return path;
 
-        //Search the key from TrieTree
-        String key = mTrieTree.search(path);
-        if (!TextUtils.isEmpty(key))
-            path = StoragePaths.map(path, key, rule.get(key));
-
-        return path;
+        return DiskLayout.route(DiskLayout.normalize(path),rule);
     }
 
     public File redirectPath(File path, Map<String, String> rule) {
@@ -127,16 +136,36 @@ public class IOCore {
 
             int user = BActivityThread.getUserId();
             String external = BEnvironment.getExternalUserDir(user).getAbsolutePath();
+            owner = packageName;
+            diskRoot = BEnvironment.getVirtualRoot().getAbsolutePath();
+            privateDir = BEnvironment.getDataDir(owner,user).getAbsolutePath();
+            deDir = BEnvironment.getDeDataDir(owner,user).getAbsolutePath();
+            tunnel = DiskLayout.tunnelName(BlackBoxCore.is64Bit());
+            File publicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+            File share = new File(publicDir, tunnel + "/" + user);
+            try {
+                if (share.getCanonicalFile().equals(share) && (share.isDirectory() || share.mkdirs())
+                        && share.canRead() && share.canWrite()) exchange = share.getAbsolutePath();
+            } catch (java.io.IOException | SecurityException unavailable) {
+                android.util.Log.w(TAG,"Exchange directory not available");
+            }
+            rule.put("/data/user/0/" + owner + "/lib", packageInfo.nativeLibraryDir);
+            rule.put("/data/user/0/" + owner, privateDir);
+            rule.put("/data/user_de/0/" + owner, deDir);
+            rule.put("/data/user_de/" + systemUserId + "/" + owner, deDir);
+            rule.put("/mnt/sdcard", external);
+            rule.put("/storage/emulated/0", external);
             rule.put("/sdcard", external);
             rule.put("/storage/self/primary", external);
             rule.put("/storage/emulated/" + systemUserId, external);
             BEnvironment.prepareStorage(packageName, user);
+
             if (BlackBoxCore.get().isHideRoot()) {
                 hideRoot(rule);
             }
             proc(rule);
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new IllegalStateException("Virtual disk setup failed", e);
         }
         for (String key : rule.keySet()) {
             get().addRedirect(key, rule.get(key));
@@ -144,6 +173,7 @@ public class IOCore {
         for (String s : blackRule) {
             get().addBlackRedirect(s);
         }
+        volume = BEnvironment.getExternalUserDir(BActivityThread.getUserId()).getAbsolutePath();
         NativeCore.enableIO();
     }
 

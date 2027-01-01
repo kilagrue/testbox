@@ -155,8 +155,6 @@ class MainActivity : LoadingActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.main_files -> startActivity(Intent(this, FileExchangeActivity::class.java)
-                .putExtra("user", currentUser))
             R.id.main_git -> {
                 val intent =
                     Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/FBlackBox/BlackBox"))
