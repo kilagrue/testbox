@@ -17,7 +17,23 @@ import top.niunaijun.blackbox.utils.FileUtils;
  */
 public class BEnvironment {
     private static final File sVirtualRoot = new File(BlackBoxCore.getContext().getCacheDir().getParent(), "blackbox");
-    private static final File sExternalVirtualRoot = BlackBoxCore.getContext().getExternalFilesDir("blackbox");
+    private static final File sExternalVirtualRoot = externalRoot();
+
+    private static File externalRoot() {
+        File dir = BlackBoxCore.getContext().getExternalFilesDir("blackbox");
+        return dir != null ? dir : new File(sVirtualRoot, "external");
+    }
+
+    public static void prepareStorage(String pkg, int userId) {
+        File root = getExternalUserDir(userId);
+        for (String name : new String[]{"Download", "Documents", "Pictures", "DCIM", "Movies", "Music",
+                "Android/data/" + pkg + "/files", "Android/data/" + pkg + "/cache",
+                "Android/media/" + pkg, "Android/obb/" + pkg}) {
+            if (!StoragePaths.ensure(root, new File(root, name))) {
+                android.util.Log.w("BlackBoxStorage", "Cannot create virtual directory: " + name);
+            }
+        }
+    }
 
     public static File JUNIT_JAR = new File(getCacheDir(), "junit.apk");
     public static File EMPTY_JAR = new File(getCacheDir(), "empty.apk");

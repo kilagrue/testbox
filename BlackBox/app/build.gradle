@@ -8,18 +8,18 @@ android {
     buildToolsVersion "30.0.3"
 
     defaultConfig {
-        applicationId "top.niunaijun.blackboxa"
+        applicationId "top.rebuild.blackboxa"
         minSdkVersion 21
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 12
-        versionName "2.1.0"
+        versionCode 13
+        versionName "2.1.1"
 
         flavorDimensions "BlackBox32"
     }
 
     productFlavors {
         BlackBox32 {
-            applicationId "top.niunaijun.blackboxa32"
+            applicationId "top.rebuild.blackboxa"
             ndk {
                 abiFilters "armeabi-v7a"
             }
@@ -29,7 +29,7 @@ android {
         }
 
         BlackBox64 {
-            applicationId "top.niunaijun.blackboxa64"
+            applicationId "top.rebuild.blackboxa"
             ndk {
                 abiFilters "arm64-v8a"
             }
@@ -39,7 +39,7 @@ android {
         }
 
         BlackBox32Beta {
-            applicationId "top.niunaijun.blackboxa32_beta"
+            applicationId "top.rebuild.blackboxa"
             ndk {
                 abiFilters "armeabi-v7a"
             }
@@ -49,7 +49,7 @@ android {
         }
 
         BlackBox64Beta {
-            applicationId "top.niunaijun.blackboxa64_beta"
+            applicationId "top.rebuild.blackboxa"
             ndk {
                 abiFilters "arm64-v8a"
             }

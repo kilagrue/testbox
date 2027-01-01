@@ -1,6 +1,10 @@
 package top.niunaijun.blackbox.fake.service;
 
 import android.os.IInterface;
+import java.io.File;
+import top.niunaijun.blackbox.core.IOCore;
+import top.niunaijun.blackbox.core.env.BEnvironment;
+import top.niunaijun.blackbox.core.env.StoragePaths;
 import android.os.storage.StorageVolume;
 
 import java.lang.reflect.Method;
@@ -80,7 +84,18 @@ public class IStorageManagerProxy extends BinderInvocationStub {
     public static class mkdirs extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return 0;
+            if (args != null && args.length > 0 && args[args.length - 1] instanceof String) {
+                String path = (String) args[args.length - 1];
+                File root = BEnvironment.getExternalUserDir(BActivityThread.getUserId());
+                File dir = new File(IOCore.get().redirectPath(path));
+                if (dir.getAbsolutePath().startsWith(root.getAbsolutePath() + "/")) {
+                    if (!StoragePaths.ensure(root, dir))
+                        throw new SecurityException("Virtual storage directory unavailable");
+                    if (method.getReturnType() == Void.TYPE) return null;
+                    return 0;
+                }
+            }
+            return method.invoke(who, args);
         }
     }
 }

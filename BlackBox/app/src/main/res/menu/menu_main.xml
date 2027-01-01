@@ -3,6 +3,7 @@
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
 
+    <item android:id="@+id/main_files" android:title="分身文件导入与导出" app:showAsAction="never" />
     <item
             android:id="@+id/main_setting"
             android:title="@string/setting"

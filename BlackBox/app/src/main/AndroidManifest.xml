@@ -15,6 +15,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.BlackBox"
         tools:targetApi="n">
+        <activity android:name=".view.main.FileExchangeActivity" android:exported="false" />
         <activity
             android:name=".view.fake.FollowMyLocationOverlay"
             android:exported="false" />

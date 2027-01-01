@@ -1,3 +1,22 @@
+# BlackBox 2.1.1 存储测试版
+
+请使用下方的 Gradle Release 任务构建本版。旧版增量脚本仅适用于 2.1.0，不会打包新界面、存储修改或新包名。
+
+两个架构的安装 ID 都为 top.rebuild.blackboxa，内部 Java/Kotlin 命名空间保持原样。安装其中一个即可。与旧版数据独立，不会自动搬迁分身。请保留旧版直到完成必要备份。
+
+在主页选择目标用户页，打开右上角菜单中的“分身文件导入与导出”。进入 Download 或其他公共子目录后导入手机文件。分身访问对应的 /sdcard/Download 等路径。点列表中的文件可以选择手机上的导出位置。导入不会覆盖已有同名文件。该操作只复制一次，不会持续同步。同一虚拟用户下的应用可访问导入的文件。不要导入敏感数据。此功能不开放 Android 私有目录。
+
+分身启动时创建外部目录。若宿主无法取得外部应用目录，本次进程使用内部备用路径，存储恢复后不会自动合并两个位置的数据。暂未验证第三方应用的 MediaStore、可移除存储或所有厂商的系统行为。
+
+本地路径测试可在项目根目录运行
+
+```bash
+javac -d /tmp/box-test Bcore/src/main/java/top/niunaijun/blackbox/core/env/StoragePaths.java tools/StoragePathsTest.java
+java -cp /tmp/box-test StoragePathsTest
+```
+
+以下为恢复基线说明。
+
 # BlackBox 2.1.0 双架构恢复工程
 
 基础代码来自 [FBlackBox/BlackBox 2.1.0](https://github.com/FBlackBox/BlackBox/tree/823ffcbe8b94055ba68767c7422b4d174550fa86)。保留上游 LICENSE、源文件署名及说明。上游 README 描述的是原项目。提供的 APK、原生库和依赖的许可需分别核查。

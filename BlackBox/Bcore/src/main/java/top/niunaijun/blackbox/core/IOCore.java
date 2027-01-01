@@ -1,5 +1,6 @@
 package top.niunaijun.blackbox.core;
 
+import top.niunaijun.blackbox.core.env.StoragePaths;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -73,12 +74,12 @@ public class IOCore {
         }
         String search = sBlackTree.search(path);
         if (!TextUtils.isEmpty(search))
-            return search;
+            return path;
 
         //Search the key from TrieTree
         String key = mTrieTree.search(path);
         if (!TextUtils.isEmpty(key))
-            path = path.replace(key, Objects.requireNonNull(mRedirectMap.get(key)));
+            path = StoragePaths.map(path, key, mRedirectMap.get(key));
 
         return path;
     }
@@ -97,7 +98,7 @@ public class IOCore {
         //Search the key from TrieTree
         String key = mTrieTree.search(path);
         if (!TextUtils.isEmpty(key))
-            path = path.replace(key, Objects.requireNonNull(rule.get(key)));
+            path = StoragePaths.map(path, key, rule.get(key));
 
         return path;
     }
@@ -124,16 +125,12 @@ public class IOCore {
             rule.put(String.format("/data/data/%s", packageName), packageInfo.dataDir);
             rule.put(String.format("/data/user/%d/%s", systemUserId, packageName), packageInfo.dataDir);
 
-            if (BlackBoxCore.getContext().getExternalCacheDir() != null && context.getExternalCacheDir() != null) {
-                File external = BEnvironment.getExternalUserDir(BActivityThread.getUserId());
-
-                // sdcard
-                rule.put("/sdcard", external.getAbsolutePath());
-                rule.put(String.format("/storage/emulated/%d", systemUserId), external.getAbsolutePath());
-
-                blackRule.add("/sdcard/Pictures");
-                blackRule.add(String.format("/storage/emulated/%d/Pictures", systemUserId));
-            }
+            int user = BActivityThread.getUserId();
+            String external = BEnvironment.getExternalUserDir(user).getAbsolutePath();
+            rule.put("/sdcard", external);
+            rule.put("/storage/self/primary", external);
+            rule.put("/storage/emulated/" + systemUserId, external);
+            BEnvironment.prepareStorage(packageName, user);
             if (BlackBoxCore.get().isHideRoot()) {
                 hideRoot(rule);
             }
