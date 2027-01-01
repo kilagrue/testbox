@@ -1,10 +1,22 @@
-# BlackBox 2.1.2 虚拟磁盘测试版
+# BlackBox 2.1.3 目录读写排查版
 
 本版只使用 Gradle Release 构建。安装 ID 分别为 top.rebuild.blackboxa32 和 top.rebuild.blackboxa64，支持双架构的设备可以并装。旧包名的数据不会自动迁移。app/src 的 128 个文件逐字节匹配重建版 2.1.0。没有主页文件管理菜单。原版增量脚本不能生成本版。
 
+## 2.1.3 排查记录
+
+IOCore 和目录创建服务使用相同的 StorageRouter。输入采用已绑定的 ApplicationInfo，存储根在分身存储代理初始化之前记录。主卷优先使用 Android 公开 API。若系统拒绝卷查询，仍有可能没有可用卷。外部存储必须可用且可写。Download 透传需要系统对对应真实目录的直接访问权限，本版不申请额外权限。
+
+媒体访问提供分身进程内的基础集合，覆盖标准虚拟公共目录，不扫描真实透传目录。支持常见的集合或单项查询、按 ID 查询、创建、打开。单次扫描上限 10000 项。复杂筛选、排序、删除、更新、缩略图和完整 MediaStore 语义不支持。设备上若本地提供者未就绪，可能仍无法使用媒体库。
+
+## 真机检测
+
+安装独立 StorageCheck.apk 后在 BlackBox 中添加“分身路径检测”，从分身运行“检测目录与读写”。单独在桌面直接打开时测到的是手机系统默认行为。没有申请额外权限。测试创建随机临时文件并尝试清理，写入失败或进程被中止时可能留下少量测试文件。选择文件检测只使用非敏感小文件，导入的副本不会自动清除。复制报告前请检查并遮盖设备信息或目录名。报告不包含文件内容。
+
+“通过”表示对应操作成功，不证明物理路径已隔离。注意观察 files、SQLite 和主卷的实际路径，比较 /sdcard、/storage/self/primary 与 /storage/emulated/0。若仅 SQLite 失败，应另查外部存储的文件锁和 WAL。若仅媒体查询失败，需排查设备系统的内容提供者。检测器源码位于 tools/storage-check，执行 build.sh 构建未签名包，需设置 ANDROID_HOME 和 JAVA_HOME。
+
 ## 数据与升级
 
-先备份再测试。2.1.1 的磁盘及内部系统配置不自动导入，也不删除。升级后需要重新添加分身。卸载、清除数据可能同时删除新旧数据。建议使用独立测试设备。
+先备份再测试。2.1.1 的磁盘及内部系统配置不自动导入，也不删除。从 2.1.1 迁移时需要重新添加分身。2.1.2 双包名版的虚拟磁盘位置保持不变。卸载、清除数据可能同时删除新旧数据。建议使用独立测试设备。
 
 宿主 getExternalFilesDir("blackbox") 下的 VirtualDisk 是虚拟盘根。没有内部回退。外部存储不可用时初始化失败。保留 blackbox 这一级以适配原生库。u 为非负虚拟用户 ID，p 为包名。
 
@@ -34,9 +46,10 @@
 在工程根目录运行 JVM 测试
 
 ```bash
-javac -d /tmp/box-test Bcore/src/main/java/top/niunaijun/blackbox/core/env/{StoragePaths,DiskLayout}.java tools/*Test.java
+javac -d /tmp/box-test Bcore/src/main/java/top/niunaijun/blackbox/core/env/{StoragePaths,DiskLayout,StorageRouter}.java tools/*Test.java
 java -cp /tmp/box-test StoragePathsTest
 java -cp /tmp/box-test DiskLayoutTest
+java -cp /tmp/box-test StorageRouterTest
 ```
 
 # BlackBox 2.1.0 双架构恢复工程

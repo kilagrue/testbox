@@ -70,20 +70,18 @@ public class IStorageManagerProxy extends BinderInvocationStub {
     public static class mkdirs extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (args != null && args.length > 0 && args[args.length - 1] instanceof String) {
-                String path = (String) args[args.length - 1];
-                if (BActivityThread.getAppConfig()==null || path==null) return method.invoke(who,args);
-                File root = BEnvironment.getExternalUserDir(BActivityThread.getUserId());
-                File dir = new File(IOCore.get().redirectPath(path));
-                if (dir.getAbsolutePath().startsWith(root.getAbsolutePath() + "/")) {
-                    if (!StoragePaths.ensure(root, dir))
-                        throw new SecurityException("Virtual storage directory unavailable");
-                    if (method.getReturnType() == Void.TYPE) return null;
+            if (!IOCore.get().ready() || BActivityThread.getAppConfig()==null)
+                return method.invoke(who,args);
+            if (args != null) {
+                for (int i=args.length-1;i>=0;i--) {
+                    if (!(args[i] instanceof String) || !((String)args[i]).startsWith("/")) continue;
+                    if (!IOCore.get().createStorageDir((String)args[i])) break;
+                    if (method.getReturnType()==Void.TYPE) return null;
+                    if (method.getReturnType()==Boolean.TYPE) return true;
                     return 0;
                 }
-                if (dir.getPath().startsWith("/dev/null/")) throw new SecurityException("Outside virtual disk");
             }
-            return method.invoke(who, args);
+            throw new SecurityException("Requested virtual directory unavailable");
         }
     }
 }

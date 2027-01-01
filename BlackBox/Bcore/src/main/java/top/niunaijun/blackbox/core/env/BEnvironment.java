@@ -16,6 +16,10 @@ import top.niunaijun.blackbox.utils.FileUtils;
  * 此处无Bug
  */
 public class BEnvironment {
+    // Captured during host attachment before the guest volume service is installed.
+    private static final File PRIMARY = android.os.Environment.getExternalStorageDirectory();
+    public static File getPhysicalPrimary() { return PRIMARY; }
+
     private static final File sVirtualRoot = externalRoot();
     private static final File sExternalVirtualRoot = sVirtualRoot;
 
@@ -31,6 +35,11 @@ public class BEnvironment {
     public static File disk(int id) { return DiskLayout.user(sVirtualRoot,id); }
 
     public static void prepareStorage(String pkg, int userId) {
+        File data = getDataDir(pkg,userId);
+        for (String name : new String[]{"files","cache","databases","shared_prefs","code_cache","no_backup"}) {
+            if (!StoragePaths.ensure(data,new File(data,name)))
+                android.util.Log.w("BlackBoxStorage","Private storage unavailable: " + name);
+        }
         File root = getExternalUserDir(userId);
         for (String name : new String[]{"Download", "Download/" + DiskLayout.tunnelName(BlackBoxCore.is64Bit()), "Alarms", "Audiobooks", "Notifications", "Podcasts", "Recordings", "Ringtones", "Documents", "Pictures", "DCIM", "Movies", "Music",
                 "Android/data/" + pkg + "/files", "Android/data/" + pkg + "/cache",

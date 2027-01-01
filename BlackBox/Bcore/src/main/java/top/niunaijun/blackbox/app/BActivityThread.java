@@ -340,7 +340,7 @@ public class BActivityThread extends IBActivityThread.Stub {
 
         NativeCore.init(Build.VERSION.SDK_INT);
         assert packageContext != null;
-        IOCore.get().enableRedirect(packageContext);
+        IOCore.get().enableRedirect(applicationInfo);
 
         AppBindData bindData = new AppBindData();
         bindData.appInfo = applicationInfo;
@@ -396,6 +396,20 @@ public class BActivityThread extends IBActivityThread.Stub {
     private void installProviders(Context context, String processName, List<ProviderInfo> provider) {
         long origId = Binder.clearCallingIdentity();
         try {
+            // A local view of virtual media only. Do not register "media" in the device manifest.
+            try {
+                Context host = BlackBoxCore.getContext();
+                ProviderInfo media = new ProviderInfo();
+                media.applicationInfo = host.getApplicationInfo();
+                media.packageName = BlackBoxCore.getHostPkg();
+                media.processName = processName;
+                media.name = top.niunaijun.blackbox.storage.VirtualMedia.class.getName();
+                media.authority = "media";
+                media.exported = false;
+                installProvider(BlackBoxCore.mainThread(), host, media, null);
+            } catch (Throwable unavailable) {
+                android.util.Log.w("BlackBoxStorage", "Virtual media unavailable", unavailable);
+            }
             for (ProviderInfo providerInfo : provider) {
                 try {
                     if (processName.equals(providerInfo.processName) ||
